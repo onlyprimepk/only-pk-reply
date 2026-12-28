@@ -2,6 +2,11 @@
 
 Android app (`com.buddyapps.autoreply`) that sends AI-powered auto-replies to incoming messages on WhatsApp, Messenger, Facebook, Instagram, Threads, TikTok, Muse and SMS. Replies go through each app's notification direct-reply action, so no account login or WhatsApp API is needed.
 
+## Download
+
+- Direct APK: [`autoreply-v2.1.apk`](autoreply-v2.1.apk) (version 2.1, versionCode 5, Android 8.0+)
+- Or install from [GitHub Releases](https://github.com/onlyprimepk/only-pk-reply/releases/latest).
+
 ## Features
 
 - Continuous two-way replies with per-contact conversation memory and duplicate-message protection.
