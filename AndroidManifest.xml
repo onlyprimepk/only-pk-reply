@@ -5,6 +5,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Android 11+ package visibility: lets the Permissions & Apps screen check
          which supported messaging apps are really installed, without asking
@@ -12,12 +21,14 @@
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="com.instagram.barcelona" />
         <package android:name="com.facebook.orca" />
         <package android:name="com.facebook.mlite" />
         <package android:name="com.facebook.katana" />
         <package android:name="com.facebook.lite" />
         <package android:name="com.instagram.android" />
-        <package android:name="com.instagram.barcelona" />
         <package android:name="com.zhiliaoapp.musically" />
         <package android:name="com.ss.android.ugc.trill" />
         <package android:name="com.facebook.aura" />
@@ -30,7 +41,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="Only PK Reply"
+        android:label="OnlyPK Auto Reply"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
@@ -40,10 +51,16 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
             android:exported="true"
-            android:label="Only PK Auto Reply">
+            android:label="OnlyPK Auto Reply">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="onlypk" />
             </intent-filter>
         </activity>
 
@@ -86,12 +103,61 @@
         <service
             android:name=".AutoReplyService"
             android:exported="true"
-            android:label="Only PK Auto Reply"
+            android:label="OnlyPK Auto Reply"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <activity
+            android:name=".assistant.AssistantActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:label="OnlyPK AI Assistant"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".assistant.OnlyPkActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:label="ONLY PK · JARVIS AI" />
+
+        <activity
+            android:name=".assistant.FilesActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:label="ONLY PK File Conversation" />
+
+        <activity
+            android:name=".assistant.AssistantSettingsActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|screenLayout|smallestScreenSize"
+            android:exported="false"
+            android:label="OnlyPK AI Assistant Settings" />
+
+        <service
+            android:name=".assistant.AssistantOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:label="OnlyPK Floating AI Character">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-controlled floating AI assistant overlay" />
+        </service>
+
+        <receiver
+            android:name=".assistant.AssistantActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".assistant.AssistantBootstrap"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".ApprovalReceiver"

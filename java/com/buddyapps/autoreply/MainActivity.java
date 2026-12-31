@@ -25,6 +25,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.buddyapps.autoreply.ai.AiStore;
+import com.buddyapps.autoreply.assistant.AssistantActionReceiver;
+import com.buddyapps.autoreply.assistant.AssistantActivity;
+import com.buddyapps.autoreply.assistant.AssistantSettingsActivity;
+import com.buddyapps.autoreply.assistant.AssistantStore;
+import com.buddyapps.autoreply.assistant.FilesActivity;
+import com.buddyapps.autoreply.assistant.OnlyPkActivity;
 import com.buddyapps.autoreply.data.ConversationStore;
 
 import org.json.JSONArray;
@@ -32,7 +38,7 @@ import org.json.JSONObject;
 
 import java.util.Locale;
 
-/** Only PK Auto Reply — main dashboard. */
+/** OnlyPK Auto Reply — main dashboard. */
 public class MainActivity extends Activity {
     private Ui ui;
     private SharedPreferences prefs;
@@ -58,6 +64,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (routeDeepLink(getIntent())) return;
         prefs = getSharedPreferences(AutoReplyService.PREFS, Context.MODE_PRIVATE);
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
@@ -85,17 +92,70 @@ public class MainActivity extends Activity {
         root.addView(buildHowCard());
         root.addView(ui.space(18));
 
-        TextView footer = ui.text("Only PK Auto Reply v2.1 · local-first · API keys Android Keystore me encrypted", 11.5f, Ui.SUB, false);
+        String version = "3.4";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable ignored) { }
+        TextView footer = ui.text("OnlyPK Auto Reply v" + version + " · local-first · API keys Android Keystore me encrypted", 11.5f, Ui.SUB, false);
         footer.setGravity(Gravity.CENTER);
         root.addView(footer, ui.matchWrap());
 
         refresh();
     }
 
+    /** Internal deep links used by shortcuts, automation and on-device verification. */
+    private boolean routeDeepLink(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return false;
+        String host = intent.getData().getHost();
+        if (host == null) return false;
+        if ("jarvis".equals(host)) {
+            OnlyPkActivity.open(this);
+            finish();
+            return true;
+        }
+        if ("files".equals(host)) {
+            FilesActivity.open(this);
+            finish();
+            return true;
+        }
+        if ("settings".equals(host) || "assistant-settings".equals(host)) {
+            startActivity(new Intent(this, AssistantSettingsActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            finish();
+            return true;
+        }
+        String tab = AssistantActivity.TAB_CHAT;
+        if ("vision".equals(host)) tab = AssistantActivity.TAB_VISION;
+        else if ("voice".equals(host)) tab = AssistantActivity.TAB_VOICE;
+        else if ("reactions".equals(host)) tab = AssistantActivity.TAB_REACTIONS;
+        else if ("commands".equals(host)) tab = AssistantActivity.TAB_COMMANDS;
+        else if ("apps".equals(host)) tab = AssistantActivity.TAB_APPS;
+        else if ("history".equals(host)) tab = AssistantActivity.TAB_HISTORY;
+        else if ("files-tab".equals(host)) tab = AssistantActivity.TAB_FILES;
+        else if ("status".equals(host) || "diagnostics".equals(host)) tab = AssistantActivity.TAB_STATUS;
+        Intent next = new Intent(this, AssistantActivity.class);
+        next.putExtra("tab", tab);
+        if ("diagnostics".equals(host)) next.putExtra("run_diag", true);
+        next.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(next);
+        finish();
+        return true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (routeDeepLink(intent)) return;
+        setIntent(intent);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         if (ui != null) refresh();
+        if (new AssistantStore(this).enabled() && AssistantActionReceiver.canOverlay(this)) {
+            AssistantActionReceiver.startIfAllowed(this);
+        }
     }
 
     private View buildHeader() {
@@ -113,8 +173,8 @@ public class MainActivity extends Activity {
         clp.leftMargin = ui.dp(10);
         row.addView(col, clp);
 
-        col.addView(ui.text("Only PK", 24f, Ui.TEXT, true));
-        TextView sub = ui.text("AI Auto Reply", 14f, Ui.GOLD, true);
+        col.addView(ui.text("OnlyPK", 24f, Ui.TEXT, true));
+        TextView sub = ui.text("Auto Reply", 14f, Ui.GOLD, true);
         sub.setPadding(0, ui.dp(1), 0, 0);
         col.addView(sub);
         TextView tag = ui.text("Har message ka jawab, usi bhasha me", 11.5f, Ui.SUB, false);
@@ -225,6 +285,15 @@ public class MainActivity extends Activity {
         LinearLayout card = ui.card();
         card.addView(ui.sectionLabel("DASHBOARD"));
 
+        TextView onlyPk = ui.button("⚡  ONLY PK  ·  JARVIS MODE", Color.parseColor("#0E7490"), Color.WHITE, 16, new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                com.buddyapps.autoreply.assistant.OnlyPkActivity.open(MainActivity.this);
+            }
+        });
+        card.addView(onlyPk, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(52)));
+        card.addView(ui.space(8));
+
         LinearLayout r1 = new LinearLayout(this);
         r1.setOrientation(LinearLayout.HORIZONTAL);
         r1.addView(actionButton("AI Providers", ProvidersActivity.class, Ui.ACCENT), buttonLp(true));
@@ -252,6 +321,14 @@ public class MainActivity extends Activity {
         });
         r3.addView(sim, buttonLp(false));
         card.addView(r3, r3lp);
+
+        LinearLayout r4 = new LinearLayout(this);
+        r4.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams r4lp = ui.matchWrap();
+        r4lp.topMargin = ui.dp(8);
+        r4.addView(actionButton("✨ AI Assistant", AssistantActivity.class, Color.parseColor("#38BDF8")), buttonLp(true));
+        r4.addView(actionButton("Assistant Settings", AssistantSettingsActivity.class, Color.parseColor("#38BDF8")), buttonLp(false));
+        card.addView(r4, r4lp);
         return card;
     }
 
@@ -694,6 +771,11 @@ public class MainActivity extends Activity {
                                     sender + " (sim)", stopSim);
                         }
                         final ReplyBrain.Result r = ReplyBrain.decide(getApplicationContext(), pkg, sender, msg, simKey, "");
+                        // Keep simulated chats in their own memory so continuing conversations can be tested.
+                        if (simKey != null && !stopSim && ReplyBrain.ACTION_SEND.equals(r.action)) {
+                            if (!msg.isEmpty()) ConversationStore.append(getApplicationContext(), simKey, "u", msg);
+                            ConversationStore.append(getApplicationContext(), simKey, "a", r.reply);
+                        }
                         runOnUiThread(new Runnable() {
                             @Override
                             public void run() {
@@ -748,7 +830,7 @@ public class MainActivity extends Activity {
     private void openAccessSettings() {
         try {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            Toast.makeText(this, "Settings me Only PK Auto Reply ko ON karein", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Settings me OnlyPK Auto Reply ko ON karein", Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
             try {
                 startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));

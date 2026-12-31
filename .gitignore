@@ -1,5 +1,6 @@
 /build/
 *.apk
 !autoreply-v2.1.apk
+!autoreply-v3.5.2.apk
 *.idsig
 .DS_Store

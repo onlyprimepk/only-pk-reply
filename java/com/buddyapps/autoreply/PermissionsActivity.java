@@ -24,6 +24,7 @@ public class PermissionsActivity extends Activity {
     private Ui ui;
     private TextView notifPermText;
     private TextView notifPermBtn;
+    private TextView micTextView;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -98,9 +99,16 @@ public class PermissionsActivity extends Activity {
         permCard.addView(netNote, ui.matchWrap());
 
         permCard.addView(ui.divider());
-        TextView notAsked = ui.text("Photos / Media / Microphone / SMS / Contacts / Location — ye permissions app nahi maangti. App sirf notification ke text se kaam karta hai; aapki gallery, mic ya puri chat history access nahi karta.", 12.5f, Ui.SUB, false);
-        notAsked.setLineSpacing(ui.dp(2), 1f);
-        permCard.addView(notAsked, ui.matchWrap());
+        permCard.addView(ui.divider());
+        final TextView micText = ui.text("", 14f, Ui.TEXT, false);
+        micTextView = micText;
+        permCard.addView(micText, ui.matchWrap());
+        TextView micNote = ui.text("Voice AI assistant ke liye sirf tab maangi jaati hai jab aap mic dabayein. Gallery / SMS / Contacts / Location permissions nahi maangi jaatin; media sirf aapke pick kiye hue file ya notification preview se analyze hota hai.", 11.5f, Ui.SUB, false);
+        micNote.setPadding(0, ui.dp(4), 0, 0);
+        permCard.addView(micNote, ui.matchWrap());
+        permCard.addView(ui.divider());
+        TextView overlayNote = ui.text("Display over other apps (Overlay): floating Anime AI character ke liye. Aap ise Assistant Settings se ON/OFF, hide ya restore kar sakte hain.", 12.5f, Ui.SUB, false);
+        permCard.addView(overlayNote, ui.matchWrap());
         root.addView(permCard);
         root.addView(ui.space(14));
 
@@ -108,6 +116,7 @@ public class PermissionsActivity extends Activity {
         LinearLayout platCard = ui.card();
         platCard.addView(ui.sectionLabel("MESSAGING PLATFORM STATUS"));
         addPlatform(platCard, "WhatsApp", new String[]{"com.whatsapp", "com.whatsapp.w4b"});
+        addPlatform(platCard, "Telegram", new String[]{"org.telegram.messenger", "org.telegram.messenger.web"});
         addPlatform(platCard, "Facebook Messenger", new String[]{"com.facebook.orca", "com.facebook.mlite"});
         addPlatform(platCard, "Facebook", new String[]{"com.facebook.katana", "com.facebook.lite"});
         addPlatform(platCard, "Instagram", new String[]{"com.instagram.android"});
@@ -152,6 +161,11 @@ public class PermissionsActivity extends Activity {
             notifPermBtn.setVisibility(Build.VERSION.SDK_INT >= 33 && !notif ? View.VISIBLE : View.GONE);
         }
         if (netTextView != null) netTextView.setText(networkLine());
+        if (micTextView != null) {
+            boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+            micTextView.setText("Voice AI microphone: " + (mic ? "Allowed ✓" : "Not granted (optional)"));
+            micTextView.setTextColor(mic ? Ui.GREEN : Ui.SUB);
+        }
         if (lastListenerText != null) {
             lastListenerText.setText(listener ? "Notification access: ON ✓" : "Notification access: OFF");
             lastListenerText.setTextColor(listener ? Ui.GREEN : Ui.RED);

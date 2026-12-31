@@ -25,7 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Provider-independent AI engine for Only PK Auto Reply.
+ * Provider-independent AI engine for OnlyPK Auto Reply.
  * Supports OpenAI-compatible APIs (OpenAI, DeepSeek, Groq, OpenRouter, Ollama, LM Studio ...),
  * native Google Gemini and Anthropic Claude Messages API.
  * No keys are hardcoded: keys are read from SecureStore through AiStore, model ids and

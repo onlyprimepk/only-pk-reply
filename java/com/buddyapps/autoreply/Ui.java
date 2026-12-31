@@ -18,7 +18,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Shared UI helpers for all Only PK Auto Reply screens (plain Android views, dark theme). */
+/** Shared UI helpers for all OnlyPK Auto Reply screens (plain Android views, dark theme). */
 public final class Ui {
     public static final int BG = Color.parseColor("#090B10");
     public static final int CARD = Color.parseColor("#161A22");

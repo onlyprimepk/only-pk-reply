@@ -16,6 +16,7 @@ public final class ReplyEngine {
             "com.instagram.android", "com.instagram.barcelona",
             "com.zhiliaoapp.musically", "com.ss.android.ugc.trill",
             "com.facebook.aura",
+            "org.telegram.messenger", "org.telegram.messenger.web",
             "com.samsung.android.messaging", "com.google.android.apps.messaging",
             "com.android.mms", "com.samsung.android.mms"
     };
@@ -24,13 +25,14 @@ public final class ReplyEngine {
 
     /** App groups shown as per-app ON/OFF switches. Order matches APP_LABELS. */
     public static final String[] APP_KEYS = {
-            "whatsapp", "messenger", "facebook", "instagram", "threads", "tiktok", "muse", "sms"
+            "whatsapp", "telegram", "messenger", "facebook", "instagram", "threads", "tiktok", "muse", "sms"
     };
     public static final String[] APP_LABELS = {
-            "WhatsApp", "Messenger", "Facebook", "Instagram", "Threads", "TikTok", "Muse", "SMS"
+            "WhatsApp", "Telegram", "Messenger", "Facebook", "Instagram", "Threads", "TikTok", "Muse", "SMS"
     };
     public static final String[] APP_NOTES = {
             "WhatsApp aur WhatsApp Business",
+            "Telegram (notification + direct reply)",
             "Messenger aur Messenger Lite",
             "Facebook aur Facebook Lite",
             "Instagram DMs",
@@ -50,6 +52,8 @@ public final class ReplyEngine {
         switch (pkg) {
             case "com.whatsapp":
             case "com.whatsapp.w4b": return "whatsapp";
+            case "org.telegram.messenger":
+            case "org.telegram.messenger.web": return "telegram";
             case "com.facebook.orca":
             case "com.facebook.mlite": return "messenger";
             case "com.facebook.katana":
@@ -79,6 +83,8 @@ public final class ReplyEngine {
         switch (pkg) {
             case "com.whatsapp": return "WhatsApp";
             case "com.whatsapp.w4b": return "WhatsApp Business";
+            case "org.telegram.messenger":
+            case "org.telegram.messenger.web": return "Telegram";
             case "com.facebook.orca": return "Messenger";
             case "com.facebook.mlite": return "Messenger Lite";
             case "com.facebook.katana": return "Facebook";
@@ -136,6 +142,12 @@ public final class ReplyEngine {
             "uska", "iski", "waise", "wese", "kaisa", "kaisi", "kitab", "padhai", "exam", "office",
             "kaam", "time", "milna", "aana", "jaana", "bataiye", "bataye", "suniye", "dijiye",
             "kijiye", "kriye", "hogi", "hoga", "hoge", "hain", "tha", "thi"
+    );
+
+    private static final Set<String> BHOJPURI_ROMAN = set(
+            "hamra", "tohra", "aapan", "apna", "kailhe", "kalhi", "bani", "kare", "karela",
+            "sunu", "gawan", "khatir", "lagela", "jaala", "aala", "diha", "lela", "marla",
+            "karse", "kahi", "bhola", "bhor", "chhor", "hamre", "tohre", "kuchhu", "kayi"
     );
 
     private static final Set<String> NEPALI_ROMAN = set(
@@ -287,18 +299,20 @@ public final class ReplyEngine {
 
         String lower = combined.toLowerCase(Locale.ROOT);
         String[] words = lower.split("[^\\p{L}]+");
-        int hi = 0, ne = 0, en = 0, es = 0, fr = 0, pt = 0, id = 0;
+        int hi = 0, ne = 0, bh = 0, en = 0, es = 0, fr = 0, pt = 0, id = 0;
         for (String w : words) {
             if (w.isEmpty()) continue;
             if (HINGLISH.contains(w)) hi++;
             if (NEPALI_ROMAN.contains(w)) ne++;
+            if (BHOJPURI_ROMAN.contains(w)) bh++;
             if (ENGLISH.contains(w)) en++;
             if (SPANISH.contains(w)) es++;
             if (FRENCH.contains(w)) fr++;
             if (PORTUGUESE.contains(w)) pt++;
             if (INDONESIAN.contains(w)) id++;
         }
-        // Roman Nepali / Hinglish share some words; prefer Nepali only when clearly ahead.
+        // Bhojpuri / Roman Nepali / Hinglish share some words; pick only when clearly ahead.
+        if (bh >= 2 && bh >= ne && bh >= hi) return "bhojpuri";
         if (ne >= 2 && ne >= hi) return "nepali_roman";
         if (hi >= 1 && hi >= en) return "hinglish";
         if (es >= 2 && es >= en && es >= fr && es >= pt) return "spanish";
@@ -321,6 +335,7 @@ public final class ReplyEngine {
                 case "hindi": return "थोड़े काम में हूँ, बाद में बात करते हैं 👍";
                 case "nepali": return "अलिअलि काममा छु, पछि कुरा गरौंला 👍";
                 case "nepali_roman": return "Ali ali kaam ma chu, pachi kura garla 👍";
+                case "bhojpuri": return "Thoda kaam me bani, baad me baat karela 👍";
                 case "spanish": return "Estoy un poco ocupado, hablamos luego 👍";
                 case "french": return "Je suis un peu occupé, on se parle plus tard 👍";
                 case "portuguese": return "Estou um pouco ocupado, falamos depois 👍";
@@ -333,6 +348,7 @@ public final class ReplyEngine {
             case "hindi": return "मैं अभी व्यस्त हूँ, थोड़ी देर में जवाब देता हूँ 🙏";
             case "nepali": return "म अहिले व्यस्त छु, केही बेरमा जवाफ दिन्छु 🙏";
             case "nepali_roman": return "Ma ahile busy chu, kehi ber ma reply garchu 🙏";
+            case "bhojpuri": return "Abhi kaam me hoon, thodi der baad reply karla 🙏";
             case "bengali": return "আমি এখন ব্যস্ত আছি, একটু পরে উত্তর দিচ্ছি 🙏";
             case "punjabi": return "ਮੈਂ ਹੁਣੇ ਬਿਜ਼ੀ ਹਾਂ, ਥੋੜ੍ਹੀ ਦੇਰ ਵਿੱਚ ਜਵਾਬ ਦਿਆਂਗਾ 🙏";
             case "gujarati": return "હું અત્યારે વ્યસ્ત છું, થોડી વારમાં જવાબ આપીશ 🙏";
@@ -362,6 +378,7 @@ public final class ReplyEngine {
             case "hindi": return "Hindi";
             case "nepali": return "Nepali";
             case "nepali_roman": return "Nepali (Roman)";
+            case "bhojpuri": return "Bhojpuri";
             case "bengali": return "Bengali";
             case "punjabi": return "Punjabi";
             case "gujarati": return "Gujarati";
@@ -384,25 +401,26 @@ public final class ReplyEngine {
         }
     }
 
-    // Distinctive Devanagari markers (substring matching)
+    // Distinctive Devanagari markers (substring matching). Shared words are left out so ties
+    // like "नमस्ते, कस्तो छ?" are decided by the language-specific words, not by "नमस्ते".
     private static final String[] NEPALI_DEVANAGARI = {
             "छ", "छु", "छौ", "छन्", "हुन्छ", "गर्न", "गर्छ", "गर्छु", "भयो", "हैन", "लाई", "बाट",
-            "तपाईं", "तिमी", "मलाई", "तिमीलाई", "भोलि", "दाजु", "दिदी", "बहिनी", "धन्यवाद",
-            "पठाउनु", "भन्नु", "किन", "कहाँ", "कहिले", "कसरी", "राम्रो", "सक्छु", "पर्छ",
+            "तपाईं", "तिमी", "मलाई", "तिमीलाई", "भोलि", "दाजु", "दिदी", "बहिनी",
+            "पठाउनु", "भन्नु", "किन", "कहिले", "कसरी", "राम्रो", "सक्छु", "पर्छ",
             "अहिले", "पछि", "साथी", "हजुर", "हजूर", "गरेको", "भएको", "आएको", "खोजेको",
-            "गर", "होइन", "होला", "हुन", "गए", "आयो", "जाऊ", "आऊ", "हेर", "सुन", "भन",
-            "दिनु", "लाग्यो", "पानी", "खाना", "घर", "काम", "समय", "मेरो", "तिम्रो", "हाम्रो",
-            "बेर", "बेरमा", "केही", "धेरै", "थोरै", "आज", "कल", "बिहान", "बेलुका", "राति"
+            "कस्तो", "कसो", "गर", "होइन", "होला", "हुन", "आयो", "जाऊ", "आऊ", "हेर", "सुन", "भन",
+            "दिनु", "लाग्यो", "मेरो", "तिम्रो", "हाम्रो",
+            "बेर", "बेरमा", "केही", "धेरै", "थोरै", "बिहान", "बेलुका", "राति"
     };
 
     private static final String[] HINDI_DEVANAGARI = {
             "है", "हूँ", "हूं", "हैं", "हो", "था", "थी", "थे", "कर", "करो", "करना", "रहा", "रही",
-            "रहे", "मैं", "तुम", "आप", "क्या", "क्यों", "कैसे", "कहाँ", "कब", "आज", "कल",
-            "भाई", "बहन", "नमस्ते", "धन्यवाद", "बात", "काम", "ठीक", "अभी", "बाद", "में", "का",
-            "की", "के", "को", "से", "ने", "गया", "गई", "गए", "बताओ", "सुनो", "देखो", "चलो",
+            "रहे", "मैं", "तुम", "आप", "क्या", "क्यों", "कैसे", "कब",
+            "भाई", "बहन", "बात", "ठीक", "अभी", "बाद", "में", "का",
+            "की", "के", "को", "से", "ने", "गया", "गई", "बताओ", "सुनो", "देखो", "चलो",
             "कृपया", "मदद", "जी", "हाँ", "नहीं", "कुछ", "बहुत", "थोड़ा", "अच्छा", "समझ", "मतलब",
             "भेज", "दो", "लो", "जाओ", "आओ", "मेरा", "मेरी", "तुम्हारा", "तुम्हारी", "हमारा",
-            "पानी", "खाना", "घर", "समय", "मिल", "बाद", "जवाब", "रिप्लाई", "बिजी", "व्यस्त"
+            "मिल", "जवाब", "रिप्लाई", "बिजी", "व्यस्त"
     };
 
     private static int countAny(String text, String[] markers) {

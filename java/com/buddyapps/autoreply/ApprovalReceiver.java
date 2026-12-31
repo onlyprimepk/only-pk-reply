@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
+import com.buddyapps.autoreply.assistant.AssistantBridge;
 import com.buddyapps.autoreply.data.ConversationStore;
 
 /** Handles the "Send" / "Skip" / "Stop chat" actions on a manual-approval notification. */
@@ -87,6 +88,8 @@ public class ApprovalReceiver extends BroadcastReceiver {
             replyAction.send(context, 0, fillIn);
             AutoReplyService.recordSent(context, app == null ? "App" : app, sender == null ? "" : sender,
                     incoming == null ? "" : incoming, reply, source == null || source.isEmpty() ? "Approved" : source, convKey);
+            AssistantBridge.onReplySent(context, app == null ? "App" : app, sender == null ? "" : sender,
+                    incoming == null ? "" : incoming, reply, source == null || source.isEmpty() ? "Approved" : source);
             toast(context, "Reply bhej diya");
         } catch (Throwable t) {
             Log.w(TAG, "approved reply failed", t);

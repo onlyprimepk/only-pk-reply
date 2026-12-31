@@ -94,7 +94,8 @@ public final class ReplyBrain {
 
         if (store.aiEnabled() && store.activeAiReady()) {
             try {
-                JSONArray history = ConversationStore.historyForAi(ctx, convKey, store.memoryTurns());
+                int turns = store.contextEnabled() ? store.memoryTurns() : 0;
+                JSONArray history = ConversationStore.historyForAi(ctx, convKey, turns);
                 JSONArray msgs = new JSONArray();
                 for (int i = 0; i < history.length(); i++) msgs.put(history.opt(i));
                 JSONObject userMsg = new JSONObject();

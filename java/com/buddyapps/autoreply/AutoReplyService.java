@@ -17,6 +17,10 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.buddyapps.autoreply.ai.AiStore;
+import com.buddyapps.autoreply.assistant.AssistantActionReceiver;
+import com.buddyapps.autoreply.assistant.AssistantBridge;
+import com.buddyapps.autoreply.assistant.AssistantOverlayService;
+import com.buddyapps.autoreply.assistant.AssistantStore;
 import com.buddyapps.autoreply.data.ConversationStore;
 
 import java.text.SimpleDateFormat;
@@ -78,6 +82,10 @@ public class AutoReplyService extends NotificationListenerService {
     public void onCreate() {
         super.onCreate();
         worker = Executors.newSingleThreadExecutor();
+        // Floating AI character rides along with the notification listener (permission-gated).
+        if (new AssistantStore(this).enabled() && AssistantActionReceiver.canOverlay(this)) {
+            AssistantActionReceiver.startIfAllowed(this);
+        }
     }
 
     @Override
@@ -164,6 +172,7 @@ public class AutoReplyService extends NotificationListenerService {
         }
 
         ConversationStore.recordConversation(this, convKey, app, chatName.isEmpty() ? in.sender : chatName);
+        AssistantBridge.onNotificationSeen(this, app, in.sender, in.text);
 
         int delaySec = Math.min(20, store.replyDelaySec());
         if (delaySec > 0) {
@@ -179,8 +188,35 @@ public class AutoReplyService extends NotificationListenerService {
         store = new AiStore(this);
         if (!store.appEnabled(ReplyEngine.appKey(pkg))) return;
 
+        // Media / emoji intelligence: only analyses what Android exposes in this notification.
+        AssistantBridge.Decision media = AssistantBridge.onIncoming(this, sbn, pkg, app, in.sender, in.text,
+                convKey, true);
         ReplyBrain.Result r = ReplyBrain.decide(this, pkg, in.sender, in.text, convKey, chatName);
-        if (!ReplyBrain.ACTION_SEND.equals(r.action) || r.reply.trim().isEmpty()) {
+        boolean mediaOnlyReply = false;
+        String outText = r.reply == null ? "" : r.reply.trim();
+        String outSource = r.source;
+
+        if (media != null && media.sendText != null && !media.sendText.isEmpty()) {
+            if (ReplyBrain.ACTION_SEND.equals(r.action) && !r.reply.trim().isEmpty()) {
+                outText = media.sendText;
+                outSource = "AI reaction · " + media.reaction.source;
+                r.action = ReplyBrain.ACTION_SEND;
+                r.reply = outText;
+                r.source = outSource;
+            } else if (!store.manualApproval() && !ConversationStore.isStopped(this, convKey)
+                    && prefs.getBoolean(KEY_ENABLED, true) && store.appEnabled(ReplyEngine.appKey(pkg))) {
+                // A photo/reel/voice notification often has no typed text for ReplyBrain;
+                // a genuine RemoteInput direct reply still allows an honest emoji reaction.
+                mediaOnlyReply = true;
+                outText = media.sendText;
+                outSource = "AI reaction · " + media.reaction.source;
+                r.action = ReplyBrain.ACTION_SEND;
+                r.reply = outText;
+                r.source = outSource;
+            }
+        }
+
+        if (!ReplyBrain.ACTION_SEND.equals(r.action) || outText.isEmpty()) {
             recordSkipped(this, app, in.sender, in.text, r.reason == null || r.reason.isEmpty() ? "Skipped" : r.reason, convKey);
             return;
         }
@@ -207,13 +243,14 @@ public class AutoReplyService extends NotificationListenerService {
         if (!prefs.getBoolean(KEY_ENABLED, true) || !store.appEnabled(ReplyEngine.appKey(pkg))) return;
 
         // Remember our reply BEFORE sending so its echo notification is never answered.
-        ConversationStore.addEcho(this, convKey, r.reply);
-        if (!sendReply(target, r.reply)) {
+        ConversationStore.addEcho(this, convKey, outText);
+        if (!sendReply(target, outText)) {
             recordSkipped(this, app, in.sender, in.text, "Reply action failed / cancelled", convKey);
             return;
         }
-        recordSent(this, app, in.sender, in.text, r.reply, r.source, convKey);
-        Log.i(TAG, "replied on " + app + " via " + r.source);
+        recordSent(this, app, in.sender, in.text, outText, outSource, convKey);
+        AssistantBridge.onReplySent(this, app, in.sender, in.text, outText, mediaOnlyReply ? "Reaction" : outSource);
+        Log.i(TAG, "replied on " + app + " via " + outSource);
     }
 
     /** Adds sent counters, last-reply preview, conversation memory and activity log entry. */

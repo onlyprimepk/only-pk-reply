@@ -1,6 +1,7 @@
 package com.buddyapps.autoreply;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
@@ -29,6 +30,10 @@ public class SettingsActivity extends Activity {
     private SeekBar tempBar;
     private TextView tempValue;
     private Spinner personalitySpinner;
+    private EditText ownerField;
+    private Spinner replyLengthSpinner;
+    private Spinner emojiSpinner;
+    private Switch contextSwitch;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -42,6 +47,14 @@ public class SettingsActivity extends Activity {
         setContentView(ui.scrollRoot(root, 20, 24, 40));
 
         root.addView(ui.topBar("Settings", "Automation, personality aur AI behaviour"));
+        root.addView(ui.space(12));
+        root.addView(ui.outlineButton("✨ OnlyPK AI Assistant Settings (Floating Anime, Voice, Media)",
+                Color.parseColor("#38BDF8"), Ui.TEXT, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        startActivity(new Intent(SettingsActivity.this,
+                                com.buddyapps.autoreply.assistant.AssistantSettingsActivity.class));
+                    }
+                }));
         root.addView(ui.space(16));
 
         // ---- automation mode card
@@ -115,11 +128,11 @@ public class SettingsActivity extends Activity {
         root.addView(appsCard);
         root.addView(ui.space(14));
 
-        // ---- personality card
+        // ---- conversation personality card
         LinearLayout toneCard = ui.card();
-        toneCard.addView(ui.sectionLabel("PERSONALITY & TONE"));
+        toneCard.addView(ui.sectionLabel("CONVERSATION PERSONALITY"));
 
-        TextView pLbl = ui.text("Personality", 12f, Ui.SUB, true);
+        TextView pLbl = ui.text("Conversation personality", 12f, Ui.SUB, true);
         toneCard.addView(pLbl);
         personalitySpinner = new Spinner(this);
         ArrayAdapter<String> pa = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, AiStore.PERSONALITIES);
@@ -133,18 +146,89 @@ public class SettingsActivity extends Activity {
         toneCard.addView(personalitySpinner, plp);
 
         toneCard.addView(ui.space(12));
-        TextView pNote = ui.text("AI kabhi khud ko account owner nahi bolega — puchhe jane par batayega ki wo AI assistant hai. Har reply sender ki bhasha me hota hai.", 12.5f, Ui.SUB, false);
+        TextView pNote = ui.text("Default 'Personal' style me AI account owner ki tarah casual, human jaisi personal chat reply likhta hai — generic AI/assistant lines nahi. Language automatic sender ki hi rehti hai.", 12.5f, Ui.SUB, false);
         pNote.setLineSpacing(ui.dp(2), 1f);
         toneCard.addView(pNote);
 
         toneCard.addView(ui.divider());
+        LinearLayout ownerCol = ui.field("Account owner name", "Pradeep", store.ownerName(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        ownerField = findEdit(ownerCol);
+        toneCard.addView(ownerCol, ui.matchWrap());
+        TextView oNote = ui.text("Replies isi naam ke account owner ke personal style me likhe jayenge. Default: Pradeep.", 11.5f, Ui.SUB, false);
+        oNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(8));
+        toneCard.addView(oNote);
+
+        toneCard.addView(ui.divider());
+        toneCard.addView(ui.text("Reply length", 12f, Ui.SUB, true));
+        replyLengthSpinner = new Spinner(this);
+        ArrayAdapter<String> rla = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, AiStore.REPLY_LENGTHS);
+        rla.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        replyLengthSpinner.setAdapter(rla);
+        replyLengthSpinner.setSelection("normal".equals(store.replyLength()) ? 1 : 0);
+        LinearLayout.LayoutParams rllp = ui.matchWrap();
+        rllp.topMargin = ui.dp(4);
+        toneCard.addView(replyLengthSpinner, rllp);
+        TextView rlNote = ui.text("Short = 1 chhoti natural line (real texting jaisi). Normal = 1-2 casual sentences.", 11.5f, Ui.SUB, false);
+        rlNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(8));
+        toneCard.addView(rlNote);
+
+        toneCard.addView(ui.divider());
+        toneCard.addView(ui.text("Emoji usage", 12f, Ui.SUB, true));
+        emojiSpinner = new Spinner(this);
+        ArrayAdapter<String> ea = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, AiStore.EMOJI_OPTIONS);
+        ea.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        emojiSpinner.setAdapter(ea);
+        String eu = store.emojiUsage();
+        emojiSpinner.setSelection("off".equals(eu) ? 2 : ("minimal".equals(eu) ? 1 : 0));
+        LinearLayout.LayoutParams elp = ui.matchWrap();
+        elp.topMargin = ui.dp(4);
+        toneCard.addView(emojiSpinner, elp);
+        TextView emNote = ui.text("Natural = jahan natural lage wahan emoji. Minimal = kabhi kabhi ek chhota emoji. Off = koi emoji nahi.", 11.5f, Ui.SUB, false);
+        emNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(8));
+        toneCard.addView(emNote);
+
+        toneCard.addView(ui.divider());
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+        langRow.addView(ui.text("Language matching", 13.5f, Ui.TEXT, false), ui.wei(1));
+        langRow.addView(ui.text("Automatic", 13f, Ui.GREEN, true));
+        toneCard.addView(langRow, ui.matchWrap());
+        TextView lgNote = ui.text("Sender jis bhasha/script me likhe (Hindi, English, Nepali, Bhojpuri, Hinglish, Roman Hindi, Roman Nepali) — reply usi me jayega, bina translate kiye.", 11.5f, Ui.SUB, false);
+        lgNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(8));
+        toneCard.addView(lgNote);
+
+        toneCard.addView(ui.divider());
+        contextSwitch = new Switch(this);
+        contextSwitch.setText("Conversation context");
+        contextSwitch.setTextColor(Ui.TEXT);
+        contextSwitch.setTextSize(15f);
+        contextSwitch.setChecked(store.contextEnabled());
+        toneCard.addView(contextSwitch, ui.matchWrap());
+        TextView ctxNote = ui.text("ON hone par AI har contact ke pichhle messages yaad rakhta hai aur baat connected rehti hai. OFF karne par sirf current message ka reply banta hai.", 11.5f, Ui.SUB, false);
+        ctxNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(8));
+        toneCard.addView(ctxNote);
+
+        toneCard.addView(ui.divider());
+        LinearLayout idRow = new LinearLayout(this);
+        idRow.setOrientation(LinearLayout.HORIZONTAL);
+        idRow.addView(ui.text("AI identity disclosure", 13.5f, Ui.TEXT, false), ui.wei(1));
+        idRow.addView(ui.text("Honest", 13f, Ui.GREEN, true));
+        toneCard.addView(idRow, ui.matchWrap());
+        TextView idNote = ui.text("Agar koi seedha puche ki reply automated/AI hai, to AI sach batata hai — baaki normal chat me AI hone ka zikr nahi karta.", 11.5f, Ui.SUB, false);
+        idNote.setPadding(ui.dp(2), ui.dp(3), 0, ui.dp(4));
+        toneCard.addView(idNote);
+        root.addView(toneCard);
+        root.addView(ui.space(14));
+
+        // ---- temperature card
+        LinearLayout tempCard = ui.card();
         LinearLayout tempHead = new LinearLayout(this);
         tempHead.setOrientation(LinearLayout.HORIZONTAL);
         TextView tl = ui.text("Temperature (creativity)", 12.5f, Ui.SUB, true);
         tempHead.addView(tl, ui.wei(1));
         tempValue = ui.text("", 12.5f, Ui.TEXT, true);
         tempHead.addView(tempValue);
-        toneCard.addView(tempHead, ui.matchWrap());
+        tempCard.addView(tempHead, ui.matchWrap());
         tempBar = new SeekBar(this);
         tempBar.setMax(150);
         tempBar.setProgress(Math.round(store.temperature() * 100));
@@ -163,8 +247,8 @@ public class SettingsActivity extends Activity {
             public void onStopTrackingTouch(SeekBar seekBar) {
             }
         });
-        toneCard.addView(tempBar, ui.matchWrap());
-        root.addView(toneCard);
+        tempCard.addView(tempBar, ui.matchWrap());
+        root.addView(tempCard);
         root.addView(ui.space(14));
 
         // ---- limits card
@@ -236,6 +320,14 @@ public class SettingsActivity extends Activity {
         return e;
     }
 
+    private EditText findEdit(LinearLayout col) {
+        if (col == null) return null;
+        for (int i = 0; i < col.getChildCount(); i++) {
+            if (col.getChildAt(i) instanceof EditText) return (EditText) col.getChildAt(i);
+        }
+        return null;
+    }
+
     private int num(EditText e, int def) {
         if (e == null) return def;
         try {
@@ -253,6 +345,12 @@ public class SettingsActivity extends Activity {
             store.setAppEnabled(ReplyEngine.APP_KEYS[i], appFlags[i]);
         }
         store.setPersonality(AiStore.PERSONALITIES[Math.max(0, personalitySpinner.getSelectedItemPosition())]);
+        String owner = ownerField == null ? "" : ownerField.getText().toString().trim();
+        store.setOwnerName(owner.isEmpty() ? "Pradeep" : owner);
+        store.setReplyLength(replyLengthSpinner != null && replyLengthSpinner.getSelectedItemPosition() == 1 ? "normal" : "short");
+        int ep = emojiSpinner == null ? 0 : emojiSpinner.getSelectedItemPosition();
+        store.setEmojiUsage(ep == 2 ? "off" : (ep == 1 ? "minimal" : "natural"));
+        if (contextSwitch != null) store.setContextEnabled(contextSwitch.isChecked());
         store.setTemperature(tempBar.getProgress() / 100f);
         store.setReplyDelaySec(num(delayField, 2));
         store.setMaxChars(num(maxCharsField, 300));

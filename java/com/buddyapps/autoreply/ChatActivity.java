@@ -232,7 +232,7 @@ public class ChatActivity extends Activity {
         busy = true;
         sendBtn.setAlpha(0.5f);
 
-        int turns = Math.max(store.memoryTurns(), 12);
+        int turns = store.contextEnabled() ? Math.max(store.memoryTurns(), 12) : 0;
         JSONArray history = ConversationStore.historyForAi(this, TEST_KEY, turns);
         String system = store.chatSystemPrompt();
         final String[] lastError = new String[]{null};
