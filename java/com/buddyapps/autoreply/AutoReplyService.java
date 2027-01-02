@@ -21,6 +21,7 @@ import com.buddyapps.autoreply.assistant.AssistantActionReceiver;
 import com.buddyapps.autoreply.assistant.AssistantBridge;
 import com.buddyapps.autoreply.assistant.AssistantOverlayService;
 import com.buddyapps.autoreply.assistant.AssistantStore;
+import com.buddyapps.autoreply.data.ContactRules;
 import com.buddyapps.autoreply.data.ConversationStore;
 
 import java.text.SimpleDateFormat;
@@ -189,8 +190,13 @@ public class AutoReplyService extends NotificationListenerService {
         if (!store.appEnabled(ReplyEngine.appKey(pkg))) return;
 
         // Media / emoji intelligence: only analyses what Android exposes in this notification.
-        AssistantBridge.Decision media = AssistantBridge.onIncoming(this, sbn, pkg, app, in.sender, in.text,
-                convKey, true);
+        // Never send media to AI or auto-react for sensitive messages, stopped chats, or blocked senders.
+        boolean blockedOrSensitive = ConversationStore.isStopped(this, convKey)
+                || ReplyEngine.isSensitive(in.text)
+                || ContactRules.isBlocked(this, in.sender, chatName)
+                || (store.onlyAllowed() && !ContactRules.isAllowed(this, in.sender, chatName));
+        AssistantBridge.Decision media = blockedOrSensitive ? null
+                : AssistantBridge.onIncoming(this, sbn, pkg, app, in.sender, in.text, convKey, true);
         ReplyBrain.Result r = ReplyBrain.decide(this, pkg, in.sender, in.text, convKey, chatName);
         boolean mediaOnlyReply = false;
         String outText = r.reply == null ? "" : r.reply.trim();
@@ -203,7 +209,8 @@ public class AutoReplyService extends NotificationListenerService {
                 r.action = ReplyBrain.ACTION_SEND;
                 r.reply = outText;
                 r.source = outSource;
-            } else if (!store.manualApproval() && !ConversationStore.isStopped(this, convKey)
+            } else if (!blockedOrSensitive && !store.manualApproval()
+                    && !ConversationStore.isStopped(this, convKey)
                     && prefs.getBoolean(KEY_ENABLED, true) && store.appEnabled(ReplyEngine.appKey(pkg))) {
                 // A photo/reel/voice notification often has no typed text for ReplyBrain;
                 // a genuine RemoteInput direct reply still allows an honest emoji reaction.

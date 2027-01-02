@@ -4,7 +4,8 @@ Android app (`com.buddyapps.autoreply`) that sends AI-powered auto-replies to in
 
 ## Download
 
-- Direct APK: [`autoreply-v3.5.2.apk`](autoreply-v3.5.2.apk) (version 3.5.2, versionCode 18, minSdk 26, targetSdk 36)
+- Direct APK: [`autoreply-v3.5.3.apk`](autoreply-v3.5.3.apk) (version 3.5.3, versionCode 19, minSdk 26, targetSdk 36)
+- Previous APKs preserved: [`autoreply-v3.5.2.apk`](autoreply-v3.5.2.apk), [`autoreply-v2.1.apk`](autoreply-v2.1.apk)
 - Or install from [GitHub Releases](https://github.com/onlyprimepk/onlyprimepk/releases/latest).
 
 ## Features
@@ -51,10 +52,10 @@ Android app (`com.buddyapps.autoreply`) that sends AI-powered auto-replies to in
 This project is set up for the on-phone Android toolchain (`aapt2`, `d8`, `apksigner`) and has no Gradle dependency:
 
 ```bash
-bash /root/.agents/skills/android-app/build-apk.sh autoreply
+bash /root/.agents/skills/android-app/build-apk.sh onlyprimepk
 ```
 
-The APK is written to `autoreply/build/app.apk`.
+The APK is written to `onlyprimepk/build/app.apk`.
 
 ## Structure
 

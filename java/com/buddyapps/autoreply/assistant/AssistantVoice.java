@@ -133,6 +133,7 @@ public final class AssistantVoice {
                         @Override public void onError(int error) {
                             if (readyTimeout != null) MAIN.removeCallbacks(readyTimeout);
                             readyTimeout = null;
+                            if (listenCb != cb) return;
                             listening = false;
                             lastRms = 0f;
                             String msg = "Aawaz samajh nahi aayi (" + error + "). Dobara try karein.";
@@ -196,6 +197,7 @@ public final class AssistantVoice {
     }
 
     private void stopListeningNow() {
+        listenCb = null;
         listening = false;
         lastRms = 0f;
         if (readyTimeout != null) MAIN.removeCallbacks(readyTimeout);
@@ -243,7 +245,7 @@ public final class AssistantVoice {
                                         finishSpeaking();
                                     }
                                 });
-                                deliverSpeech(languagePref);
+                                if (speakCb != null) deliverSpeech(languagePref);
                             } else {
                                 String msg = "Text-to-speech available nahi hai.";
                                 SpeakCallback c = speakCb;
@@ -321,8 +323,9 @@ public final class AssistantVoice {
             public void run() {
                 SpeakCallback c = speakCb;
                 speakCb = null;
+                boolean wasSpeaking = speaking;
                 speaking = false;
-                AssistantBus.state("idle");
+                if (wasSpeaking && !listening) AssistantBus.state("idle");
                 if (c != null) c.onDone();
             }
         });
